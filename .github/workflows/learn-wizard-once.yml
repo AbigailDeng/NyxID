@@ -1,5 +1,6 @@
 name: Generate Learn CLI wizard artifact
 on:
+  workflow_dispatch:
   push:
     branches: [codex/learn-wizard-qa-20261127]
 permissions:
