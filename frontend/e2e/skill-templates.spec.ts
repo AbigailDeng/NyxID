@@ -148,7 +148,10 @@ async function fixture(page: Page, options: {
       const destination = options.confirmName
         ? `/register?${new URLSearchParams({ confirm_name: "provider", return_to: returnTo })}`
         : options.callbackPath ?? returnTo;
-      return route.fulfill({ status: 302, headers: { location: destination } });
+      return route.fulfill({
+        status: 302,
+        headers: { location: destination, "set-cookie": "nyxid_app_hint=1; Path=/; SameSite=Lax" },
+      });
     }
     if (path === "/assistant/nyxagent/skills/catalog") {
       const skill = url.searchParams.get("skill");
@@ -238,7 +241,15 @@ async function fixture(page: Page, options: {
     if (path === "/assistant/nyxagent/onboarding") return ok({ show_intro: true });
     return route.fulfill({ status: 404, json: {} });
   });
-  return { agentReads, previewRequests, socialRequests, writes, turns, launches, restoreSession: () => { signedIn = true; } };
+  return {
+    agentReads, previewRequests, socialRequests, writes, turns, launches,
+    restoreSession: async () => {
+      signedIn = true;
+      await page.context().addCookies([
+        { name: "nyxid_app_hint", value: "1", url: new URL("/", page.url()).href, sameSite: "Lax" },
+      ]);
+    },
+  };
 }
 
 async function openWelcome(page: Page, title = "Strengthen a research paper") {
@@ -276,7 +287,7 @@ test("an unavailable session check offers retry without treating the visitor as 
   await expect(page.getByRole("alert")).toHaveText("Your session cannot be verified right now.");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(state.launches).toEqual([]);
-  state.restoreSession();
+  await state.restoreSession();
   await page.unroute("**/api/v1/users/me");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("Please share your draft.")).toBeVisible();
@@ -402,7 +413,7 @@ test("returning from an abandoned provider clears the fallback before a later se
   await page.goBack();
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
   // The account is signed in from another tab while this tab is idle on Login.
-  state.restoreSession();
+  await state.restoreSession();
   await page.goto("/");
   await expect(page).toHaveURL(/\/assistant$/);
   await expect(composerInput(page)).toBeVisible({ timeout: 15_000 });
