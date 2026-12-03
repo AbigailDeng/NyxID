@@ -159,7 +159,10 @@ export async function fixture(page: Page, options: {
       const destination = options.confirmName
         ? `/register?${new URLSearchParams({ confirm_name: "provider", return_to: returnTo })}`
         : options.callbackPath ?? returnTo;
-      return route.fulfill({ status: 302, headers: { location: destination } });
+      return route.fulfill({
+        status: 302,
+        headers: { location: destination, "set-cookie": "nyxid_app_hint=1; Path=/; SameSite=Lax" },
+      });
     }
     // TEST DATA ONLY: these HTTP fixtures exercise dynamic catalog presentation;
     // source eligibility is proved separately through the compiled local stack.
@@ -291,6 +294,21 @@ export async function fixture(page: Page, options: {
     if (path === "/assistant/nyxagent/onboarding") return ok({ show_intro: true });
     return route.fulfill({ status: 404, json: {} });
   });
-  return { restoreCatalog: () => { catalogStatus = undefined; }, agentReads, previewRequests, socialRequests, writes, turns, launches, attachments: () => attachments, skillsets, switchAccount: () => { currentOwner = "e4f5a6b7-c8d9-4e0f-a1b2-c3d4e5f60718"; launched = undefined; skillsets.length = 0; }, restoreSession: () => { signedIn = true; } };
+  return {
+    restoreCatalog: () => { catalogStatus = undefined; },
+    agentReads, previewRequests, socialRequests, writes, turns, launches,
+    attachments: () => attachments,
+    skillsets,
+    switchAccount: () => {
+      currentOwner = "e4f5a6b7-c8d9-4e0f-a1b2-c3d4e5f60718";
+      launched = undefined;
+      skillsets.length = 0;
+    },
+    restoreSession: async () => {
+      signedIn = true;
+      await page.context().addCookies([
+        { name: "nyxid_app_hint", value: "1", url: new URL("/", page.url()).href, sameSite: "Lax" },
+      ]);
+    },
+  };
 }
-

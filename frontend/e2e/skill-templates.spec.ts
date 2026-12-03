@@ -40,7 +40,7 @@ test("an unavailable session check offers retry without treating the visitor as 
   await expect(page.getByRole("alert")).toHaveText("Your session cannot be verified right now.");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(state.launches).toEqual([]);
-  state.restoreSession();
+  await state.restoreSession();
   await page.unroute("**/api/v1/users/me");
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(page.getByText("Please share your draft.")).toBeVisible();
@@ -166,7 +166,7 @@ test("returning from an abandoned provider clears the fallback before a later se
   await page.goBack();
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
   // The account is signed in from another tab while this tab is idle on Login.
-  state.restoreSession();
+  await state.restoreSession();
   await page.goto("/");
   await expect(page).toHaveURL(/\/assistant$/);
   await expect(composerInput(page)).toBeVisible({ timeout: 15_000 });
