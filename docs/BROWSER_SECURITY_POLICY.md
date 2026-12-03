@@ -42,12 +42,14 @@ must also appear in the explicit deployment connect list.
 
 ## Supported resource inventory
 
-The homepage's parser-blocking, content-hashed external entry script reads only
+The homepage's parser-blocking, content-hashed external entry script checks
 the host-local presentation hint before the prerendered body can paint. With
 `__Host-nyx_app_hint=1`, `/`, `/zh` and `/zh/` replace the document with
 `/assistant`, preserving the query and fragment. Without the hint the static
 homepage remains visible; background profile verification does not reverse that
 initial choice. Explicit public, login and protected URLs retain their intent.
+An in-progress [template sign-in](SKILL_TEMPLATES.md#public-gallery) can defer
+that redirect so the public session can verify the return on the original page.
 The hint contains no identity or credential and grants no access. The app renders
 a neutral session-loading/retry surface until its HttpOnly session is verified.
 Network and server failures retain that surface; a current authoritative 401
