@@ -1,0 +1,43 @@
+name: NyxID social sign-in compatibility
+on:
+  push:
+    branches:
+      - compat/nyxid-3233-85cd6438
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 115
+    env:
+      NYXID_TEST_DATABASE_URL: mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Fetch fixed public source
+        run: |
+          git init "$RUNNER_TEMP/source"
+          git -C "$RUNNER_TEMP/source" remote add origin https://github.com/ChronoAIProject/NyxID.git
+          git -C "$RUNNER_TEMP/source" fetch --no-tags --filter=blob:none origin 85cd6438101c7d006de7c57a92beec7e8342577e dbda4e328967970708cd64b334b1f95b2aea24eb
+          git -C "$RUNNER_TEMP/source" worktree add --detach "$RUNNER_TEMP/reference" dbda4e328967970708cd64b334b1f95b2aea24eb
+          git -C "$RUNNER_TEMP/source" worktree add --detach "$RUNNER_TEMP/candidate" 85cd6438101c7d006de7c57a92beec7e8342577e
+          bash run-fixtures.sh --preflight "$RUNNER_TEMP/reference" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/evidence"
+      - name: Install build dependencies and toolchain
+        run: |
+          bash "$RUNNER_TEMP/candidate/.github/scripts/install-linux-build-deps.sh"
+          rustup toolchain install 1.98.1 --profile minimal
+          echo RUSTUP_TOOLCHAIN=1.98.1 >> "$GITHUB_ENV"
+          bash "$RUNNER_TEMP/candidate/.github/scripts/prepare-backend-runner.sh"
+      - name: Start isolated MongoDB
+        run: |
+          sed 's/--publish 27017:27017/--publish 127.0.0.1:27017:27017/'             "$RUNNER_TEMP/candidate/.github/scripts/start-test-mongodb.sh" | bash
+      - name: Run fixed source pair
+        run: bash run-fixtures.sh --run "$RUNNER_TEMP/reference" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: social-compat-85cd6438
+          path: ${{ runner.temp }}/evidence/*.log
+          if-no-files-found: ignore
+          retention-days: 5
