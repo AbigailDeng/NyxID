@@ -1,0 +1,30 @@
+name: Generate Learn CLI wizard artifact
+on:
+  push:
+    branches: [codex/resolve-learn-3196-conflicts-wizard-build]
+permissions:
+  contents: read
+jobs:
+  wizard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - run: npm exec --offline -- vite build --config vite.wizard.config.ts
+        working-directory: frontend
+      - uses: actions/upload-artifact@v4
+        with:
+          name: learn-wizard
+          path: |
+            frontend/dist-wizard/wizard.html
+            frontend/dist-wizard/wizard.manifest
+          if-no-files-found: error
+          retention-days: 1
+
