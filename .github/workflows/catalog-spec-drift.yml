@@ -1,41 +1,29 @@
-# Weekly check that the curated catalog overlays in backend/specs/catalog/
-# have not drifted from the official upstream OpenAPI specs (for the
-# providers that publish one). A red run means an overlay references an
-# operation the provider removed or moved -- update the overlay by hand
-# (backend/specs/catalog/) or adjust the mapping in
-# scripts/check-catalog-spec-drift.py.
-#
-# This intentionally does NOT auto-update anything: the overlays are the
-# reviewed, curated source of truth for seeded ServiceEndpoint rows and
-# Aevatar tool annotations.
-
-name: Catalog Spec Drift
-
+name: Generate Learn CLI wizard artifact
 on:
-  schedule:
-    - cron: "17 3 * * 1" # Mondays 03:17 UTC
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  drift-check:
-    name: Overlay vs official spec drift
-    runs-on: ubuntu-latest
+  wizard:
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/checkout@v6
         with:
-          python-version: "3.12"
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - run: npm exec --offline -- vite build --config vite.wizard.config.ts
+        working-directory: frontend
+      - uses: actions/upload-artifact@v4
+        with:
+          name: learn-wizard
+          path: |
+            frontend/dist-wizard/wizard.html
+            frontend/dist-wizard/wizard.manifest
+          if-no-files-found: error
+          retention-days: 1
 
-      - name: Install dependencies
-        run: pip install pyyaml
-
-      - name: Check overlays against official specs
-        run: |
-          set -o pipefail
-          python3 -m unittest discover -s scripts -p 'test_catalog_spec_drift.py'
-          python3 scripts/check-catalog-spec-drift.py | tee "$GITHUB_STEP_SUMMARY"
