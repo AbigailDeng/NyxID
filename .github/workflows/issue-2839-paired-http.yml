@@ -2,7 +2,7 @@ name: NyxID issue 2839 paired HTTP
 on:
   push:
     branches: [codex/issue-2839-paired-http-20261204]
-    paths: [.github/workflows/issue-2839-paired-http.yml, 'issue-2839/**']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   paired:
-    if: github.repository == 'AbigailDeng/NyxID'
+    if: github.repository == 'AbigailDeng/NyxID' && github.ref == 'refs/heads/codex/issue-2839-paired-http-20261204'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

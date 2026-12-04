@@ -88,6 +88,14 @@ start_backend "$new" "$candidate" 29141 29151
 
 mongo_pid="$(docker inspect --format '{{.State.Pid}}' "$mongo")"
 [[ "$mongo_pid" -gt 1 ]]
-sudo --non-interactive nsenter --target "$mongo_pid" --net \
-    --setgid "$(id -g)" --setuid "$(id -u)" -- \
-    "$scratch/venv/bin/python" "$fixture_dir/mixed-sessions.py" 29142 29141 "$mongo_uri"
+run_fixture() {
+    local script="$1"
+    shift
+    sudo --non-interactive nsenter --target "$mongo_pid" --net \
+        --setgid "$(id -g)" --setuid "$(id -u)" -- \
+        "$scratch/venv/bin/python" "$fixture_dir/$script" "$@"
+}
+result=0
+run_fixture mixed-sessions.py 29142 29141 "$mongo_uri" || result=1
+run_fixture social-cancellation.py --mobile-pkce 29142 29141 || result=1
+exit "$result"
